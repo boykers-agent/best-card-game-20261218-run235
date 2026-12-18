@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gilded Pyramid — Pairs to 13</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#06231f;
+    font-family: Georgia, 'Times New Roman', serif; color:#f7ead0; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(1200px 700px at 50% 30%, #0d4a3e 0%, #07332b 55%, #041c18 100%); }
+  #stage { position:relative; width:1280px; height:720px; flex:0 0 auto; transform-origin:center center;
+    border-radius:26px; overflow:hidden;
+    background:
+      radial-gradient(900px 520px at 50% 38%, rgba(255,214,120,.20), rgba(255,214,120,0) 60%),
+      radial-gradient(1100px 640px at 50% 45%, #12705a 0%, #0b513f 58%, #063327 100%);
+    box-shadow: inset 0 0 0 3px rgba(232,190,96,.55), inset 0 0 90px rgba(0,0,0,.55), 0 24px 70px rgba(0,0,0,.6); }
+  #stage::before { content:""; position:absolute; inset:14px; border:2px solid rgba(232,190,96,.35);
+    border-radius:20px; pointer-events:none; }
+  /* ---------- HUD ---------- */
+  #hud { position:absolute; left:0; right:0; top:0; height:74px; display:flex; align-items:center;
+    gap:18px; padding:10px 34px 0; z-index:30; }
+  .brand { font-size:27px; letter-spacing:3px; font-weight:bold; color:#ffd977;
+    text-shadow:0 2px 0 #6b4a00, 0 4px 14px rgba(0,0,0,.6); white-space:nowrap; }
+  .brand small { display:block; font-size:11px; letter-spacing:4px; color:#ffe9b0; font-weight:normal; }
+  .stat { background:rgba(3,32,26,.72); border:1px solid rgba(232,190,96,.6); border-radius:12px;
+    padding:5px 14px 6px; text-align:center; min-width:96px; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  .stat .k { font-size:10px; letter-spacing:3px; color:#d9c48a; }
+  .stat .v { font-size:24px; line-height:1.05; font-weight:bold; color:#fff3d6; font-variant-numeric:tabular-nums; }
+  .stat.hot .v { color:#ffd977; }
+  #rule { position:absolute; top:76px; left:0; right:0; text-align:center; z-index:5;
+    font-size:19px; letter-spacing:.4px; color:#ffefc4; text-shadow:0 2px 6px rgba(0,0,0,.7); }
+  #rule b { color:#ffd977; }
+  /* ---------- side panels ---------- */
+  .panel { position:absolute; top:128px; width:218px; z-index:6; background:rgba(3,32,26,.66);
+    border:1px solid rgba(232,190,96,.5); border-radius:16px; padding:14px 16px;
+    box-shadow:0 10px 26px rgba(0,0,0,.4); }
+  #leftPanel { left:30px; }
+  #rightPanel { right:30px; text-align:center; }
+  .panel h3 { margin:0 0 8px; font-size:13px; letter-spacing:3px; color:#ffd977; font-weight:bold; }
+  .panel p { margin:6px 0; font-size:15px; line-height:1.45; color:#f3e5c2; }
+  .panel .big { font-size:34px; font-weight:bold; color:#fff3d6; line-height:1.1; }
+  .key { display:inline-block; border:1px solid #c9a44e; border-bottom-width:3px; border-radius:6px;
+    padding:0 7px; font-size:13px; background:#0a3d31; color:#ffe9b0; font-family:inherit; }
+  #houseHand { position:relative; height:104px; margin:4px 0 2px; }
+  .mini { position:absolute; width:62px; height:88px; border-radius:8px; top:8px;
+    background:repeating-linear-gradient(45deg,#7a1f2b 0 6px,#93293a 6px 12px);
+    border:3px solid #f7ead0; box-shadow:0 6px 14px rgba(0,0,0,.5); }
+  .mini::after { content:"◆"; position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; color:#ffd977; font-size:26px; }
+  #progressWrap { height:12px; border-radius:7px; background:rgba(0,0,0,.45);
+    border:1px solid rgba(232,190,96,.55); overflow:hidden; margin-top:8px; }
+  #progress { height:100%; width:0%; border-radius:7px;
+    background:linear-gradient(90deg,#c9932b,#ffd977); transition:width .45s ease; }
+  /* ---------- cards ---------- */
+  #pyramid { position:absolute; inset:0; z-index:10; }
+  .card { position:absolute; width:88px; height:124px; border-radius:11px; cursor:pointer;
+    background:linear-gradient(160deg,#fffdf4 0%,#fdf3da 55%,#f3e2ba 100%);
+    border:1px solid #b99b57; box-shadow:0 7px 16px rgba(0,0,0,.5);
+    transition:transform .18s ease, box-shadow .18s ease, filter .18s ease, opacity .3s ease;
+    user-select:none; }
+  .card .corner { position:absolute; top:5px; left:8px; text-align:center; line-height:1;
+    font-weight:bold; font-size:21px; }
+  .card .corner .s { display:block; font-size:17px; margin-top:1px; }
+  .card .corner.br { top:auto; left:auto; bottom:5px; right:8px; transform:rotate(180deg); }
+  .card .pip { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:56px; opacity:.92; text-shadow:0 2px 3px rgba(0,0,0,.18); }
+  .card .val { position:absolute; left:0; right:0; bottom:24px; text-align:center; font-size:12px;
+    letter-spacing:2px; color:#8a6d2f; font-weight:bold; }
+  .card.red { color:#b3232e; } .card.black { color:#1d2733; }
+  .card.face .pip { font-size:44px; }
+  .card.covered { filter:brightness(.62) saturate(.6); cursor:default; }
+  .card.free { box-shadow:0 7px 16px rgba(0,0,0,.5), 0 0 0 2px rgba(255,217,119,.55), 0 0 14px rgba(255,217,119,.35); }
+  .card.free:hover { transform:translateY(-7px); box-shadow:0 14px 24px rgba(0,0,0,.55), 0 0 18px rgba(255,217,119,.55); }
+  .card.selected { transform:translateY(-14px) scale(1.05);
+    box-shadow:0 18px 30px rgba(0,0,0,.6), 0 0 0 3px #ffd977, 0 0 26px rgba(255,217,119,.85); z-index:60 !important; }
+  .card.hintGlow { box-shadow:0 14px 24px rgba(0,0,0,.55), 0 0 0 3px #7be3b0, 0 0 24px rgba(123,227,176,.9) !important; }
+  .card.gone { opacity:0; transform:translateY(-46px) scale(.7) rotate(-6deg); pointer-events:none; }
+  .card.shake { animation:shake .32s ease; }
+  @keyframes shake { 0%,100%{margin-left:0} 25%{margin-left:-7px} 55%{margin-left:7px} 80%{margin-left:-4px} }
+  .card.dealIn { animation:dealIn .5s cubic-bezier(.2,.9,.3,1.2) backwards; }
+  @keyframes dealIn { from { opacity:0; transform:translateY(-70px) rotate(-8deg) scale(.8);} to { opacity:1; } }
+  .card.back { background:repeating-linear-gradient(45deg,#7a1f2b 0 7px,#93293a 7px 14px);
+    border:3px solid #f7ead0; color:#ffd977; }
+  .card.back .pip { font-size:40px; }
+  .card.emptySlot { background:rgba(0,0,0,.28); border:2px dashed rgba(232,190,96,.6);
+    box-shadow:none; color:rgba(255,233,176,.75); cursor:default; }
+  /* ---------- bottom bar ---------- */
+  #bottom { position:absolute; left:0; right:0; bottom:0; height:150px; z-index:20;
+    display:flex; align-items:flex-end; padding:0 34px 20px; gap:26px; }
+  .pile { text-align:center; }
+  .pile .lab { font-size:11px; letter-spacing:3px; color:#ffe9b0; margin-top:6px;
+    text-shadow:0 2px 5px rgba(0,0,0,.8); font-weight:bold; }
+  .pile .slot { position:relative; width:88px; height:124px; }
+  .pile .card { left:0; top:0; }
+  #msg { flex:1; text-align:center; font-size:21px; color:#fff3d6; padding-bottom:38px;
+    text-shadow:0 2px 8px rgba(0,0,0,.85); min-height:64px; }
+  #msg b { color:#ffd977; }
+  .btns { display:flex; flex-direction:column; gap:9px; padding-bottom:4px; }
+  .btnRow { display:flex; gap:9px; }
+  button { font-family:inherit; font-size:16px; font-weight:bold; letter-spacing:1px; cursor:pointer;
+    color:#3a2703; background:linear-gradient(180deg,#ffe29a,#e8be60); border:1px solid #8a6d2f;
+    border-radius:11px; padding:10px 18px; box-shadow:0 5px 0 #8a6d2f, 0 9px 18px rgba(0,0,0,.45);
+    transition:transform .08s ease, filter .15s ease; }
+  button:hover { filter:brightness(1.07); }
+  button:active { transform:translateY(4px); box-shadow:0 1px 0 #8a6d2f; }
+  button.ghost { background:rgba(3,32,26,.8); color:#ffe9b0; border-color:rgba(232,190,96,.7);
+    box-shadow:0 5px 0 rgba(0,0,0,.55); }
+  /* ---------- overlays ---------- */
+  .overlay { position:absolute; inset:0; z-index:80; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; gap:14px;
+    background:radial-gradient(760px 460px at 50% 46%, rgba(4,28,23,.42), rgba(4,28,23,.86) 78%); }
+  .overlay.hidden { display:none; }
+  .overlay h1 { margin:0; font-size:76px; letter-spacing:6px; color:#ffd977; line-height:1;
+    text-shadow:0 3px 0 #6b4a00, 0 8px 30px rgba(0,0,0,.85); }
+  .overlay h2 { margin:0; font-size:24px; letter-spacing:7px; color:#fff3d6; font-weight:normal;
+    text-shadow:0 2px 10px rgba(0,0,0,.9); }
+  .overlay p { margin:0; font-size:21px; color:#ffefc4; max-width:760px; line-height:1.5;
+    text-shadow:0 2px 8px rgba(0,0,0,.95); }
+  .overlay .play { font-size:26px; padding:16px 52px; border-radius:16px; margin-top:8px; }
+  .overlay .stats { display:flex; gap:16px; }
+  .suitsRow { font-size:34px; letter-spacing:16px; color:#ffd977; text-shadow:0 3px 10px rgba(0,0,0,.8); }
+  .suitsRow .r { color:#ff7b86; }
+  /* ---------- fx ---------- */
+  .particle { position:absolute; width:9px; height:9px; border-radius:50%; z-index:70; pointer-events:none; }
+  .floatScore { position:absolute; z-index:71; pointer-events:none; font-size:26px; font-weight:bold;
+    color:#ffd977; text-shadow:0 2px 8px rgba(0,0,0,.9); transform:translate(-50%,-50%); }
+  #status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="hud">
+    <div class="brand">GILDED PYRAMID<small>PAIRS TO THIRTEEN</small></div>
+    <div class="stat"><div class="k">SCORE</div><div class="v" id="score">0</div></div>
+    <div class="stat" id="comboStat"><div class="k">COMBO</div><div class="v" id="combo">×1</div></div>
+    <div class="stat"><div class="k">TIME</div><div class="v" id="timer">0:00</div></div>
+    <div class="stat"><div class="k">LEFT</div><div class="v" id="left">28</div></div>
+    <div class="stat"><div class="k">HOUSE</div><div class="v" id="houseScore">0</div></div>
+  </div>
+  <div id="rule">Click two <b>glowing free cards</b> that add up to <b>13</b> — a <b>King</b> clears alone. Clear the pyramid to win!</div>
+
+  <div class="panel" id="leftPanel">
+    <h3>HOW IT PLAYS</h3>
+    <p><b>A + Q = 13</b> &nbsp;·&nbsp; <b>6 + 7 = 13</b><br><b>K</b> clears by itself.</p>
+    <p>Only uncovered cards glow. Draw from the stock when stuck — but every draw feeds the House <b>+15</b>.</p>
+    <p><span class="key">Space</span> draw &nbsp;<span class="key">H</span> hint<br>
+       <span class="key">U</span> undo &nbsp;<span class="key">N</span> new deal</p>
+    <h3 style="margin-top:12px">PYRAMID CLEARED</h3>
+    <div id="progressWrap"><div id="progress"></div></div>
+    <p id="progressTxt" style="text-align:center">0 / 28 cards</p>
+  </div>
+
+  <div class="panel" id="rightPanel">
+    <h3>THE HOUSE</h3>
+    <div id="houseHand"></div>
+    <p>Opponent's hand — face down.<br>House score</p>
+    <div class="big" id="houseBig">0</div>
+    <p>Beat the House <i>and</i><br>clear the pyramid.</p>
+  </div>
+
+  <div id="pyramid"></div>
+
+  <div id="bottom">
+    <div class="pile"><div class="slot" id="stockSlot"></div><div class="lab">STOCK · <span id="stockN">24</span></div></div>
+    <div class="pile"><div class="slot" id="wasteSlot"></div><div class="lab">YOUR HAND</div></div>
+    <div id="msg">Press <b>Play</b> — every deal can be won.</div>
+    <div class="btns">
+      <div class="btnRow">
+        <button id="drawBtn">DRAW ▸</button>
+        <button id="hintBtn" class="ghost">HINT</button>
+        <button id="undoBtn" class="ghost">UNDO</button>
+      </div>
+      <div class="btnRow">
+        <button id="newBtn" class="ghost">NEW DEAL</button>
+        <button id="soundBtn" class="ghost">SOUND ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="suitsRow">♠ <span class="r">♥</span> ♣ <span class="r">♦</span></div>
+    <h1>GILDED PYRAMID</h1>
+    <h2>PAIRS TO THIRTEEN</h2>
+    <p>Click two free cards that add up to <b>13</b>. Kings clear alone.<br>
+       Empty the pyramid before the stock runs dry — and outscore the House.</p>
+    <button class="play" id="playBtn">▶ &nbsp;PLAY</button>
+    <p style="font-size:15px;opacity:.9">A + Q · 2 + J · 3 + 10 · 4 + 9 · 5 + 8 · 6 + 7 · K alone</p>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="suitsRow" id="endSuits">♠ <span class="r">♥</span> ♣ <span class="r">♦</span></div>
+    <h1 id="endTitle">PYRAMID CLEARED!</h1>
+    <h2 id="endSub">YOU WIN</h2>
+    <p id="endText"></p>
+    <div class="stats">
+      <div class="stat"><div class="k">SCORE</div><div class="v" id="endScore">0</div></div>
+      <div class="stat"><div class="k">HOUSE</div><div class="v" id="endHouse">0</div></div>
+      <div class="stat"><div class="k">TIME</div><div class="v" id="endTime">0:00</div></div>
+      <div class="stat"><div class="k">BEST COMBO</div><div class="v" id="endCombo">×1</div></div>
+    </div>
+    <button class="play" id="againBtn">↻ &nbsp;PLAY AGAIN</button>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
